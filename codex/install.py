@@ -1,34 +1,33 @@
-"""Install the pixelbanana skill for Codex (ChatGPT desktop app / Codex CLI): ~/.agents/skills/pixelbanana
-
-  python codex/install.py            # copy SKILL.md (Codex version) + pixelbanana/lab (no Test outputs, no caches)
-  python codex/install.py --dest <skills folder>   # e.g. <repo>/.agents/skills for one project
-
-Re-run it after changing the code; earlier run outputs in the installed lab/Test are kept.
-"""
+"""Install the Codex editions. Use --all for both animation workflows too."""
 import argparse
 import shutil
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-LAB = HERE.parent / "pixelbanana" / "lab"
+NAMES = ("pixelbanana", "pixelbanana-anim", "pixelbanana-video-anim")
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--dest", default=str(Path.home() / ".agents" / "skills"))
-    a = p.parse_args()
-    dst = Path(a.dest).expanduser() / "pixelbanana"
-    (dst / "lab").mkdir(parents=True, exist_ok=True)
-    shutil.copy2(HERE / "pixelbanana" / "SKILL.md", dst / "SKILL.md")
-    n = 0
-    for f in LAB.rglob("*"):
-        rel = f.relative_to(LAB)
-        if f.is_dir() or {"Test", "__pycache__"} & set(rel.parts) or f.suffix == ".pyc":
-            continue
-        (dst / "lab" / rel).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(f, dst / "lab" / rel)
-        n += 1
-    print(f"installed: {dst}  (SKILL.md + {n} lab files)")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dest", type=Path, default=Path.home() / ".agents" / "skills")
+    parser.add_argument("--all", action="store_true", help="include sprite and video animation")
+    args = parser.parse_args()
+    root = args.dest.expanduser().resolve()
+    jobs = []
+    for name in NAMES if args.all else NAMES[:1]:
+        src = HERE.parent / name / "lab"
+        doc = HERE / name / "SKILL.md"
+        dest = root / name
+        if not src.is_dir() or not doc.is_file():
+            parser.error(f"Incomplete source for {name}")
+        if dest.is_symlink() or dest.resolve() in (src.parent, doc.parent) or src in dest.resolve().parents:
+            parser.error(f"Unsafe destination: {dest}")
+        jobs.append((src, doc, dest))
+    for src, doc, dest in jobs:
+        shutil.copytree(src, dest / "lab", dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("Test", "__pycache__", "*.pyc"))
+        shutil.copy2(doc, dest / "SKILL.md")
+        print(f"installed: {dest}")
 
 
 if __name__ == "__main__":
