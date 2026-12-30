@@ -1,12 +1,11 @@
 # pixelbanana skills
 
-Two Claude Code skills that make real pixel art with Nano Banana (Gemini image generation) in Chrome. `pixelbanana` also has a **Codex (ChatGPT desktop app)** version, see [Install for Codex](#install-for-codex-chatgpt).
+Experimental Codex port of [PixelBanana](https://github.com/pkid9212/pixelbanana-skills/tree/ee772464eb9613e5959b90319d8e694ddd91b6a6). [Windows 한국어 설치 안내](START-KO.md). Three skills for Claude Code and Codex with Gemini in Chrome.
 
 | Skill | What it makes | Example |
 |---|---|---|
 | [`pixelbanana`](pixelbanana/SKILL.md) | one exact-size N×N pixel art image (8–256 or 512 cells) as a clean 1x PNG | `/pixelbanana 64 wandering merchant` |
 | [`pixelbanana-anim`](pixelbanana-anim/SKILL.md) | a sprite sheet + GIF of one character: walk, run, attack, jump, idle, front/back walk | `/pixelbanana-anim walk cycle for hero.png` |
-
 | [`pixelbanana-video-anim`](pixelbanana-video-anim/SKILL.md) | 8 directions drawn in one image (3x3), animated by one Gemini video laid out 4x2 (every direction idles 4 s with a slight upper-body rise, then walks 4 s), read back into idle + walk pixel GIFs and sheets | `/pixelbanana-video-anim 32 cute girl mage` |
 
 `pixelbanana-anim` reuses the tools of `pixelbanana`, so install both. `pixelbanana-video-anim` needs both of them.
@@ -32,18 +31,18 @@ Gemini does not follow sizes written in text: "64×64 pixel art" comes back at a
 - **pixelbanana** puts a finished sample drawing (an axe) in the spot to draw on and asks Gemini to draw your subject in its place. 512 cells is drawn as a 256-cell image first, then redrawn in overlapping 256-cell tiles.
 - **pixelbanana-anim** puts your character in the first frame and a gray mannequin in each other frame, posed for one animation frame. Gemini redraws the character in every pose; the frames are aligned on one ground line, their colors snapped to the reference palette, and packed into a sheet and a GIF.
 
-Claude drives Chrome: it uploads the canvas, sends the prompt, waits and downloads the image, then runs the reader.
+The agent drives Chrome: it uploads the canvas, sends the prompt, waits and downloads the image, then runs the reader.
 
 ## Requirements
 
-- Claude Code with the Claude in Chrome extension connected
+- Claude Code with Claude in Chrome, or Codex with connected desktop Chrome. Video extraction needs FFmpeg.
 - A Google account signed in to [Gemini](https://gemini.google.com) with image creation available
 - Python 3.11+ with `numpy`, `pillow`, `scipy`
 - The browser scripts match the **Korean** Gemini UI labels. With another UI language, Claude has to click by screenshot or the labels in `pixelbanana/SKILL.md` need adjusting.
 
 ## Install
 
-> **For AI agents installing this repo:** pick the section for the tool you are running in. Claude Code → [Install for Claude Code](#install-for-claude-code). Codex / ChatGPT → [Install for Codex](#install-for-codex-chatgpt): run `python codex/install.py`; do **not** copy `pixelbanana/` into `~/.agents/skills` (its SKILL.md is the Claude Code version and uses Claude in Chrome tools). Ask the user before installing Python packages.
+> **For AI agents installing this repo:** pick the section for the tool you are running in. Claude Code → [Install for Claude Code](#install-for-claude-code). Codex / ChatGPT → [Install for Codex](#install-for-codex-chatgpt): run `python codex/install.py --all`; do **not** copy `pixelbanana/` into `~/.agents/skills` (its SKILL.md is the Claude Code version and uses Claude in Chrome tools). Ask the user before installing Python packages.
 
 ### Install for Claude Code
 
@@ -57,13 +56,13 @@ No Python yet? On Windows: `winget install -e --id Python.Python.3.13`. If `pyth
 
 ### Install for Codex (ChatGPT)
 
-Experimental: `pixelbanana` only (no `pixelbanana-anim`). Codex runs the Python on your PC and drives Gemini in your own Chrome through the ChatGPT Chrome extension; ChatGPT's own image model is not used.
+Use `--all` for all three experimental skills. Omit it for still images only. Codex runs the Python on your PC and drives Gemini in your own Chrome through the ChatGPT Chrome extension; ChatGPT's own image model is not used.
 
 1. ChatGPT desktop app → Settings → Computer Use → choose Chrome and install the ChatGPT extension. In `chrome://extensions` → the extension's Details, turn on **Allow access to file URLs** (needed to attach the canvas file).
 2. Sign in to [Gemini](https://gemini.google.com) in that Chrome.
 3. From the repo root:
    ```bash
-   python codex/install.py                 # → ~/.agents/skills/pixelbanana (Codex SKILL.md + the shared lab)
+   python codex/install.py --all
    python -m pip install -r ~/.agents/skills/pixelbanana/lab/requirements.txt
    ```
 4. Restart Codex, then: `$pixelbanana 64 wandering merchant`
