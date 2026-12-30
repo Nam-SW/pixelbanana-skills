@@ -47,7 +47,8 @@ OUT = WORK / "out" / "vanim"
 # eight's canvas and reader write into this skill's Test folder
 eight.WORK, eight.TPL, eight.PROMPTS, eight.OUT = WORK, TPL, PROMPTS, OUT
 
-DOWNLOADS = Path(os.environ.get("USERPROFILE") or Path.home()) / "Downloads"
+PB_WORK = eight.PB_WORK
+DOWNLOADS = Path(os.environ.get("PIXELBANANA_DOWNLOADS") or Path.home() / "Downloads")
 ON_GRID_MIN = eight.ON_GRID_MIN
 FOOT = eight.FOOT
 GAP = 3
@@ -136,11 +137,11 @@ def cmd_ref(a):
             cmd += ["--image", a.image]
         r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", cwd=PB, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
         print(r.stdout.strip())
-        resend = (f"Resend the same canvas in a new chat ({PB / 'Test' / 'templates' / 'gemini' / (a.name + '.png')}), "
+        resend = (f"Resend the same canvas in a new chat ({PB_WORK / 'templates' / 'gemini' / (a.name + '.png')}), "
                   f"then  python tools/vanim.py ref {a.name} --image <PNG>")
         if r.returncode:
             sys.exit((r.stderr or r.stdout).strip() + "\nREJECTED: no reference was made. " + resend)
-        rd = PB / "Test" / "out" / "gemini" / "pixel" / a.name
+        rd = PB_WORK / "out" / "gemini" / "pixel" / a.name
         res = json.loads((rd / "result.json").read_text(encoding="utf-8"))
         if res.get("split", 1) != 1 or not res.get("grid_ok") or min(res.get("on_grid") or [0]) < ON_GRID_MIN:
             sys.exit(f"REJECTED: the image is not at the canvas resolution (split {res.get('split')}, on-grid {res.get('on_grid')}). " + resend)
