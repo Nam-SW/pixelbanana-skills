@@ -43,6 +43,7 @@ import gcanvas  # noqa: E402
 from pxlab import canvas as pxcanvas  # noqa: E402  (canvas size for the result resolution: 1024 or 2048 px)
 
 LAB = anim.LAB
+PB_WORK = Path(os.environ.get("PIXELBANANA_WORK") or PB / "Test")
 OUT = WORK / "out" / "eight"
 ON_GRID_MIN = 0.9   # share of the drawing's edges that fall on canvas cell borders; below it the image is not at the canvas resolution
 SAMPLES = LAB / "samples"
@@ -893,11 +894,11 @@ def cmd_ref(a):
     print(r.stdout.strip())
     if r.returncode:
         sys.exit((r.stderr or r.stdout).strip() + f"\nNo reference was made. Resend the same canvas in a new chat, then  python tools/eight.py ref {a.name} --pb-image <PNG>")
-    res = json.loads((PB / "Test" / "out" / "gemini" / "pixel" / a.name / "result.json").read_text(encoding="utf-8"))
+    res = json.loads((PB_WORK / "out" / "gemini" / "pixel" / a.name / "result.json").read_text(encoding="utf-8"))
     # the drawing is used exactly as Gemini drew it on the canvas grid: never shrunk, enlarged or re-read on another grid
     if res.get("split", 1) != 1 or not res.get("grid_ok") or min(res.get("on_grid") or [0]) < ON_GRID_MIN:
         sys.exit(f"REJECTED: the image is not at the canvas resolution. Resend the same canvas in a new chat, then  python tools/eight.py ref {a.name} --pb-image <PNG>")
-    img = str(PB / "Test" / "out" / "gemini" / "pixel" / a.name / f"{a.name}_{res['size'][0]}x{res['size'][1]}.png")
+    img = str(PB_WORK / "out" / "gemini" / "pixel" / a.name / f"{a.name}_{res['size'][0]}x{res['size'][1]}.png")
     arr = np.array(Image.open(img).convert("RGBA"))
     b = bbox(arr)
     if b is None:
@@ -1276,7 +1277,11 @@ def read_stage_image(job, st, image):
     if image and os.path.getmtime(image) < os.path.getmtime(TPL / f"{cname}.png"):
         sys.exit(f"{image} is older than the {cname} canvas: it is not this stage's result (the download may not have landed yet)")
     if image:
-        Image.open(image).convert("RGB").save(WORK / "gen" / "gemini" / f"{cname}.png") if Path(image).resolve() != (WORK / "gen" / "gemini" / f"{cname}.png").resolve() else None
+        cached = WORK / "gen" / "gemini" / f"{cname}.png"
+        cached.parent.mkdir(parents=True, exist_ok=True)
+        if img.resolve() != cached.resolve():
+            with Image.open(img) as source:
+                source.convert("RGB").save(cached)
     else:
         print(anim.run([PY, str(PB / "tools" / "gemini_import.py"), cname, "--magenta"]))
     d = OUT / job["name"] / st["id"]
